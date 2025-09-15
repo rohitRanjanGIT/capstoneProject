@@ -1,164 +1,175 @@
-# MERN Error Analyzer with Gemini AI
+# AI Error Analyzer CLI 🤖
 
-A minimal MERN stack application that generates sample runtime errors and uses Google's Gemini AI to provide intelligent error analysis and suggested fixes.
+A powerful command-line tool that uses Google's Gemini AI to analyze JavaScript errors and provide intelligent solutions.
 
 ## Features
 
-- **Frontend (React)**: Simple UI with a button to trigger error analysis
-- **Backend (Node.js + Express)**: API endpoint that generates sample errors and calls Gemini AI
-- **AI Analysis**: Uses Google's Gemini API to explain errors and suggest fixes
-- **Real-time Display**: Shows original error, stack trace, and AI-generated explanations
+- 🔍 **Instant Error Analysis** - Get AI-powered explanations for any JavaScript error
+- 🎯 **Smart Solutions** - Receive step-by-step fixes and prevention tips
+- 📁 **Log File Support** - Analyze errors directly from log files
+- ⚡ **Fast & Simple** - One command to analyze any error
+- 🎨 **Beautiful Output** - Color-coded, easy-to-read results
 
-## Tech Stack
-
-- **Frontend**: React, Axios, CSS
-- **Backend**: Node.js, Express, CORS, dotenv
-- **AI**: Google Generative AI (@google/generative-ai)
-- **Module System**: ES Modules
-
-## Prerequisites
-
-- Node.js (v16 or higher)
-- npm or yarn
-- Google Gemini API key
-
-## Setup Instructions
-
-### 1. Get Gemini API Key
-
-1. Go to [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Create a new API key
-3. Copy the API key for the next step
-
-### 2. Backend Setup
+## Installation
 
 ```bash
-# Install backend dependencies
-npm install
-
-# Create environment file
-cp .env.example .env
-
-# Edit .env and add your Gemini API key
-# GEMINI_API_KEY=your_actual_api_key_here
+npm install -g ai-error-analyzer
 ```
 
-### 3. Frontend Setup
+## Quick Start
+
+### 1. Setup API Key
+
+Get your free Gemini API key from [Google AI Studio](https://makersuite.google.com/app/apikey)
 
 ```bash
-# Navigate to frontend directory
-cd frontend
+# Set environment variable
+export GEMINI_API_KEY="your_api_key_here"
 
-# Install frontend dependencies
-npm install
+# Or create .env file
+echo "GEMINI_API_KEY=your_api_key_here" > .env
 ```
 
-## Running the Application
-
-### Start Backend Server (Terminal 1)
+### 2. Analyze Errors
 
 ```bash
-# From project root
-npm start
+# Analyze an error message
+aea analyze --error "TypeError: Cannot read property 'length' of undefined"
+
+# Include stack trace for better analysis
+aea analyze --error "ReferenceError: myVar is not defined" --stack "at main.js:15:3"
+
+# Analyze from log file
+aea analyze --file error.log
+
+# Run demo
+aea demo
 ```
 
-Backend will run on http://localhost:5000
+## Usage Examples
 
-### Start Frontend Server (Terminal 2)
+### Basic Error Analysis
 
 ```bash
-# From project root
-cd frontend
-npm start
+aea analyze --error "SyntaxError: Unexpected token '}'"
 ```
 
-Frontend will run on http://localhost:3000
+### With Stack Trace
 
-## Usage
-
-1. Open your browser to http://localhost:3000
-2. Click the "Generate & Analyze Error" button
-3. View the results:
-   - Original error message
-   - Complete stack trace
-   - AI-generated explanation and fix suggestions
-
-## API Endpoints
-
-### POST /send-error
-
-- Generates a sample runtime error
-- Stores it in memory
-- Sends error details to Gemini AI for analysis
-- Returns JSON with error details and AI analysis
-
-### GET /health
-
-- Health check endpoint
-- Returns server status and error count
-
-## Project Structure
-
-```
-├── server.js              # Backend Express server
-├── package.json           # Backend dependencies
-├── .env.example          # Environment variables template
-├── .env                  # Your actual environment variables
-├── README.md             # This file
-└── frontend/
-    ├── package.json      # Frontend dependencies
-    ├── public/
-    │   └── index.html    # HTML template
-    └── src/
-        ├── index.js      # React entry point
-        ├── App.js        # Main React component
-        └── App.css       # Styling
+```bash
+aea analyze \
+  --error "TypeError: Cannot read property 'map' of undefined" \
+  --stack "at processData (/app/utils.js:42:15)"
 ```
 
-## Sample Error
+### From Log File
 
-The application generates this sample error for analysis:
-
-```javascript
-{
-  message: "TypeError: Cannot read property 'length' of undefined",
-  stack: "TypeError: Cannot read property 'length' of undefined\n    at processArray (/app/utils/helper.js:15:23)\n    at main (/app/index.js:8:12)..."
-}
+```bash
+aea analyze --file /var/log/app-errors.log
 ```
+
+### Verbose Output
+
+```bash
+aea analyze --error "ReferenceError: foo is not defined" --verbose
+```
+
+## Commands
+
+| Command   | Alias | Description                     |
+| --------- | ----- | ------------------------------- |
+| `analyze` | `a`   | Analyze a JavaScript error      |
+| `demo`    | `d`   | Run demo with sample errors     |
+| `setup`   | -     | Show API key setup instructions |
+| `--help`  | `-h`  | Show help information           |
+
+## Options
+
+| Option                  | Description                       |
+| ----------------------- | --------------------------------- |
+| `-e, --error <message>` | Error message to analyze          |
+| `-f, --file <path>`     | Analyze error from log file       |
+| `-s, --stack <trace>`   | Include stack trace               |
+| `-v, --verbose`         | Show detailed output              |
+| `--format <type>`       | Output format (structured/simple) |
+
+## Sample Output
+
+```
+🔍 AI Error Analysis
+
+════════════════════════════════════════════════════════════
+📋 Error: TypeError: Cannot read property 'length' of undefined
+════════════════════════════════════════════════════════════
+
+Problem: You're trying to access the 'length' property on a variable that is undefined
+
+Root Cause: The variable you're calling .length on hasn't been initialized or returned undefined from a function
+
+Solution:
+  • Check if the variable exists before accessing properties
+  • Use optional chaining: variable?.length
+  • Add proper error handling and validation
+
+Code Example:
+  // ❌ Problematic
+  const result = someFunction();
+  console.log(result.length);
+
+  // ✅ Fixed
+  const result = someFunction();
+  if (result && result.length) {
+    console.log(result.length);
+  }
+
+Prevention: Always validate data before accessing properties, especially from API calls or user input
+
+════════════════════════════════════════════════════════════
+✅ Analysis complete!
+```
+
+## Requirements
+
+- Node.js 16.0.0 or higher
+- Google Gemini API key (free tier available)
 
 ## Troubleshooting
 
-### Backend Issues
+### API Key Issues
 
-- Ensure your Gemini API key is correctly set in `.env`
-- Check that port 5000 is available
-- Verify all dependencies are installed with `npm install`
+```bash
+# Check if key is set
+echo $GEMINI_API_KEY
 
-### Frontend Issues
+# Setup help
+aea setup
+```
 
-- Ensure backend is running on port 5000
-- Check that port 3000 is available
-- Verify frontend dependencies with `cd frontend && npm install`
+### Permission Issues
 
-### CORS Issues
+```bash
+# Make CLI executable
+chmod +x /usr/local/bin/aea
+```
 
-- The backend includes CORS middleware to allow frontend requests
-- If you change ports, update the axios URL in `frontend/src/App.js`
+## Contributing
 
-## Customization
-
-### Adding New Error Types
-
-Edit the `sampleError` object in `server.js` to create different error scenarios.
-
-### Modifying AI Prompts
-
-Update the `prompt` variable in the `/send-error` endpoint to change how Gemini analyzes errors.
-
-### Styling Changes
-
-Modify `frontend/src/App.css` to customize the UI appearance.
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
 ## License
 
-MIT License - feel free to use this code for learning and development purposes.
+MIT License - see [LICENSE](LICENSE) file for details.
+
+## Support
+
+- 🐛 [Report Issues](https://github.com/yourusername/ai-error-analyzer/issues)
+- 💡 [Feature Requests](https://github.com/yourusername/ai-error-analyzer/issues)
+- 📧 [Email Support](mailto:your.email@example.com)
+
+---
+
+Made with ❤️ by developers, for developers.

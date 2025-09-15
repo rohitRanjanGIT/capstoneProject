@@ -1,17 +1,49 @@
 {
-  "name": "mern-error-analyzer",
+  "name": "ai-error-analyzer",
   "version": "1.0.0",
-  "description": "MERN stack error analyzer with Gemini AI",
+  "description": "AI-powered JavaScript error analyzer CLI tool using Google Gemini",
+  "main": "bin/cli.js",
   "type": "module",
-  "main": "server.js",
+  "bin": {
+    "ai-error-analyzer": "./bin/cli.js",
+    "aea": "./bin/cli.js"
+  },
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "cli": "node bin/cli.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
   },
+  "keywords": [
+    "error",
+    "analyzer",
+    "ai",
+    "debugging",
+    "cli",
+    "gemini",
+    "javascript",
+    "troubleshooting"
+  ],
+  "author": "Your Name <your.email@example.com>",
+  "license": "MIT",
   "dependencies": {
-    "express": "^4.18.2",
-    "cors": "^2.8.5",
+    "@google/generative-ai": "^0.2.1",
+    "commander": "^11.1.0",
+    "chalk": "^5.3.0",
+    "ora": "^7.0.1",
     "dotenv": "^16.3.1",
-    "@google/generative-ai": "^0.2.1"
-  }
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/ai-error-analyzer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/ai-error-analyzer/issues"
+  },
+  "homepage": "https://github.com/yourusername/ai-error-analyzer#readme"
 }
