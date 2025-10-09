@@ -57,3 +57,6 @@ yarn-ug
 yarn-deb-debug.log*odules/
 npm_moden
 node_modules
+
+# Local environment files
+.env
