@@ -1,7 +1,8 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+// Use the new import for GoogleGenAI
+import { GoogleGenAI } from "@google/genai";
 
 dotenv.config();
 
@@ -12,130 +13,94 @@ const PORT = 5000;
 app.use(cors());
 app.use(express.json());
 
-// In-memory storage for errors with analysis
-const errorHistory = [];
+// Initialize Gemini API with the new format
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-// Initialize Gemini AI
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+// In-memory store for errors
+let errorHistory = [];
 
-// Sample error templates
-const sampleErrors = [
-  {
-    message: "TypeError: Cannot read property 'length' of undefined",
-    stack: `TypeError: Cannot read property 'length' of undefined
-    at processArray (/app/utils/helper.js:15:23)
-    at main (/app/index.js:8:12)
-    at Object.<anonymous> (/app/index.js:12:1)`,
-    type: "TypeError",
-    severity: "high",
-  },
-  {
-    message: "ReferenceError: myVariable is not defined",
-    stack: `ReferenceError: myVariable is not defined
-    at calculateTotal (/app/calculator.js:42:15)
-    at processOrder (/app/orders.js:28:9)
-    at Object.<anonymous> (/app/main.js:15:1)`,
-    type: "ReferenceError",
-    severity: "medium",
-  },
-  {
-    message: "SyntaxError: Unexpected token '}' in JSON at position 45",
-    stack: `SyntaxError: Unexpected token '}' in JSON at position 45
-    at JSON.parse (<anonymous>)
-    at parseConfig (/app/config.js:12:21)
-    at initApp (/app/app.js:8:15)`,
-    type: "SyntaxError",
-    severity: "high",
-  },
-];
+// Helper: Generate a random error
+function generateRandomError() {
+  const severities = ["low", "medium", "high"];
+  const types = ["TypeError", "ReferenceError", "SyntaxError", "RangeError"];
+  const messages = [
+    "Cannot read properties of undefined (reading 'length')",
+    "Unexpected token '<' in JSON at position 0",
+    "Maximum call stack size exceeded",
+    "x is not defined",
+  ];
 
+  const severity = severities[Math.floor(Math.random() * severities.length)];
+  const type = types[Math.floor(Math.random() * types.length)];
+  const message = messages[Math.floor(Math.random() * messages.length)];
+  const stack = `Error: ${message}\n    at App.js:42:13\n    at render (App.js:10:5)\n    at main (index.js:3:1)`;
+
+  return {
+    id: Date.now().toString(),
+    severity,
+    type,
+    message,
+    stack,
+    timestamp: Date.now(),
+  };
+}
+
+// ✅ Route: Get all previous errors
+app.get("/errors", (req, res) => {
+  res.json({ success: true, errors: errorHistory });
+});
+
+// ✅ Route: Generate new error + AI analysis
 app.post("/send-error", async (req, res) => {
   try {
-    // Select a random sample error
-    const randomError =
-      sampleErrors[Math.floor(Math.random() * sampleErrors.length)];
+    const error = generateRandomError();
 
-    const errorData = {
-      id: Date.now().toString(),
-      message: randomError.message,
-      stack: randomError.stack,
-      type: randomError.type,
-      severity: randomError.severity,
-      timestamp: new Date().toISOString(),
-    };
+    const prompt = `
+You are an AI debugger. Analyze this JavaScript error and explain what might have caused it.
+Provide a short explanation and a possible fix.
 
-    // Prepare concise prompt for Gemini
-    const prompt = `Analyze this JavaScript error and provide a SHORT, PRECISE solution:
+Error Type: ${error.type}
+Message: ${error.message}
+Stack Trace:
+${error.stack}
+`;
 
-Error: ${errorData.message}
-Stack: ${errorData.stack}
-
-Respond in this format:
-**Problem:** [Brief explanation in 1-2 sentences]
-**Solution:** [Specific fix in 2-3 bullet points]
-**Code Fix:** [Show the problematic line and corrected version]
-
-Keep it concise and highlight the exact issue.`;
-
-    // Call Gemini AI
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-    const result = await model.generateContent(prompt);
-    const aiAnalysis = result.response.text();
-
-    // Create complete error record
-    const errorRecord = {
-      ...errorData,
-      aiAnalysis,
-      analyzed: true,
-    };
-
-    // Store in history
-    errorHistory.unshift(errorRecord); // Add to beginning for newest first
-
-    // Return response
-    res.json({
-      success: true,
-      error: errorRecord,
-      totalErrors: errorHistory.length,
+    // Use the new format for generateContent
+    const aiResponse = await ai.models.generateContent({
+      model: "gemini-2.5-flash", // Using the model name as requested
+      contents: [{ text: prompt }], // Contents should be an array of parts
+      // You can add thinkingConfig here if needed, but it's typically for fine-tuning performance.
+      // For general analysis, it's often not required unless you see performance issues.
+      // config: {
+      //   thinkingConfig: {
+      //     thinkingBudget: 0,
+      //   },
+      // }
     });
-  } catch (error) {
-    console.error("Error processing request:", error);
+
+    const aiAnalysis =
+      aiResponse.text ||
+      "No AI analysis available. Please verify your API key or model name.";
+
+    const analyzedError = { ...error, aiAnalysis };
+
+    // Add to in-memory history (latest first)
+    errorHistory.unshift(analyzedError);
+
+    console.log("✅ AI Analysis Generated for:", error.type);
+
+    res.json({ success: true, error: analyzedError });
+  } catch (err) {
+    console.error("❌ Error generating AI analysis:", err);
     res.status(500).json({
       success: false,
-      error: "Failed to process error analysis",
-      details: error.message,
+      message: "Failed to generate AI analysis.",
+      error: err.message,
     });
   }
 });
 
-// Get error history
-app.get("/errors", (req, res) => {
-  res.json({
-    success: true,
-    errors: errorHistory,
-    total: errorHistory.length,
-  });
-});
-
-// Get specific error by ID
-app.get("/errors/:id", (req, res) => {
-  const error = errorHistory.find((e) => e.id === req.params.id);
-  if (!error) {
-    return res.status(404).json({
-      success: false,
-      error: "Error not found",
-    });
-  }
-  res.json({
-    success: true,
-    error,
-  });
-});
-
-app.get("/health", (req, res) => {
-  res.json({ status: "Server is running", errors: errorHistory.length });
-});
-
+// ✅ Start the server
 app.listen(PORT, () => {
-  console.log(`Backend server running on http://localhost:${PORT}`);
+  console.log(`🚀 Server running on http://localhost:${PORT}`);
 });
